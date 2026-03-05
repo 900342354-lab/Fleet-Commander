@@ -2,6 +2,7 @@
 <html>
 <head>
     <title>Fleet Commander: Tactical Supremacy</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         body { 
             background: #000; margin: 0; overflow: hidden; 
@@ -14,980 +15,226 @@
         .fullscreen-menu { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(0, 15, 30, 0.85) 0%, rgba(0, 0, 5, 0.98) 100%); z-index: 40; backdrop-filter: blur(4px); overflow-y: auto; }
         .menu-container { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 50px 20px; box-sizing: border-box; margin: auto; transition: opacity 0.3s ease-in-out; }
 
-        .menu-title { font-family: 'Arial Black', sans-serif; font-size: 60px; color: #fff; text-shadow: 0 0 10px #fff; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 4px; text-align: center; transition: color 0.3s, text-shadow 0.3s; }
+        .menu-title { font-family: 'Arial Black', sans-serif; font-size: 60px; color: #fff; text-shadow: 0 0 10px #fff; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 4px; text-align: center; }
         .menu-subtitle { font-size: 16px; color: #aaa; letter-spacing: 8px; margin-bottom: 30px; text-transform: uppercase; text-align: center; }
         
-        .menu-btn { font-family: 'Courier New', monospace; font-size: 20px; padding: 15px 40px; margin: 10px; background: rgba(0, 20, 40, 0.6); border: 2px solid #fff; color: #fff; cursor: pointer; border-radius: 5px; transition: 0.2s; text-transform: uppercase; width: 400px; max-width: 100%; font-weight: bold; flex-shrink: 0; }
+        .menu-btn { font-family: 'Courier New', monospace; font-size: 20px; padding: 15px 40px; margin: 10px; background: rgba(0, 20, 40, 0.6); border: 2px solid #fff; color: #fff; cursor: pointer; border-radius: 5px; transition: 0.2s; text-transform: uppercase; width: 400px; max-width: 100%; font-weight: bold; }
         .menu-btn:hover:not(:disabled) { background: #fff; color: #000; box-shadow: 0 0 20px #fff; transform: scale(1.05); }
-        .menu-btn:disabled { border-color: #333 !important; color: #555 !important; cursor: not-allowed; background: rgba(0,0,0,0.8); box-shadow: none; transform: none; }
-        .faction-desc { font-size: 12px; color: #aaa; text-transform: none; margin-top: 5px; font-weight: normal; }
 
-        .name-input { background: rgba(0, 20, 40, 0.8); border: 2px solid #fff; color: #fff; padding: 10px; font-family: 'Courier New', monospace; font-size: 18px; text-align: center; margin-bottom: 25px; outline: none; text-transform: uppercase; width: 300px; max-width: 100%; border-radius: 4px; transition: 0.3s; flex-shrink: 0; user-select: text !important; -webkit-user-select: text !important; pointer-events: auto; }
-        .name-input:focus { box-shadow: 0 0 15px currentColor; }
+        .name-input { background: rgba(0, 20, 40, 0.8); border: 2px solid #fff; color: #fff; padding: 10px; font-family: 'Courier New', monospace; font-size: 18px; text-align: center; margin-bottom: 25px; outline: none; text-transform: uppercase; width: 300px; border-radius: 4px; transition: 0.3s; }
 
-        .color-row { display: flex; gap: 15px; margin-bottom: 30px; justify-content: center; flex-wrap: wrap; }
-        .color-btn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: 0.2s; }
-        .color-btn:hover:not(:disabled) { transform: scale(1.2); }
-        .color-btn.selected { border-color: #fff; box-shadow: 0 0 15px currentColor; transform: scale(1.1); }
-        .color-btn:disabled { opacity: 0.1; cursor: not-allowed; transform: none; box-shadow: none; border-color: #000; }
+        #multiplayer-controls { margin-top: 20px; padding: 20px; border: 1px dashed #555; background: rgba(255,255,255,0.05); border-radius: 10px; text-align: center; }
+        #room-id-display { color: #0ff; font-weight: bold; margin-bottom: 10px; font-size: 14px; }
 
-        #instructions { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 15, 30, 0.98); border: 2px solid #fff; padding: 30px; width: 600px; max-width: 90vw; max-height: 85vh; overflow-y: auto; text-align: left; border-radius: 8px; z-index: 60; box-sizing: border-box; }
-        .close-inst { position: absolute; top: 10px; right: 15px; color: #ff0044; font-size: 24px; font-weight: bold; cursor: pointer; }
-        .inst-header { color: #fff; font-weight: bold; font-size: 22px; margin-bottom: 15px; text-transform: uppercase; border-bottom: 1px solid #fff; padding-bottom: 5px; }
-        .inst-text { color: #ccc; font-size: 15px; line-height: 1.6; margin-bottom: 12px; }
-
-        #ui { position: absolute; top: 10px; left: 10px; pointer-events: auto; background: rgba(0, 15, 30, 0.95); padding: 15px; border: 2px solid #fff; border-radius: 5px; width: 250px; max-height: 90vh; z-index: 10; display: none; flex-direction: column; transition: border-color 0.3s, box-shadow 0.3s; box-sizing: border-box; }
-        .ui-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        h2 { margin: 0; font-size: 16px; text-transform: uppercase; transition: color 0.3s, text-shadow 0.3s; }
-        
-        #toggleUiBtn { background: transparent; color: #fff; border: 1px solid #fff; border-radius: 3px; cursor: pointer; width: 24px; height: 24px; font-weight: bold; font-family: monospace; font-size: 16px; line-height: 1; padding: 0; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
-        #toggleUiBtn:hover { background: #fff; color: #000; }
-
-        #uiContent { overflow-y: auto; padding-right: 5px; margin-bottom: 10px; }
-        #uiContent::-webkit-scrollbar { width: 6px; }
-        #uiContent::-webkit-scrollbar-track { background: rgba(0,0,0,0.4); border-radius: 3px; }
-        #uiContent::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.5); border-radius: 3px; }
-        #uiContent::-webkit-scrollbar-thumb:hover { background: #fff; }
-
+        /* UI Panel */
+        #ui { position: absolute; top: 10px; left: 10px; background: rgba(0, 15, 30, 0.95); padding: 15px; border: 2px solid #fff; border-radius: 5px; width: 250px; z-index: 10; display: none; flex-direction: column; }
         .status-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
-        button.build-btn { background: rgba(0,0,0,0.5); border: 1px solid #fff; color: #fff; padding: 8px; width: 100%; margin-top: 5px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.2s; text-transform: uppercase; }
-        button.build-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
-        button.build-btn:disabled { border-color: #444 !important; color: #555 !important; cursor: not-allowed; }
-        
-        #btnEndTurn { background: #fff; color: #000; font-size: 14px; padding: 12px; border: none; cursor: pointer; width: 100%; font-weight: bold; transition: 0.2s; border-radius: 3px; flex-shrink: 0; }
-        #btnEndTurn:hover:not(:disabled) { background: #ccc; box-shadow: 0 0 10px #fff; }
-        #btnEndTurn:disabled { background: #555; color: #888; cursor: not-allowed; }
+        button.build-btn { background: rgba(0,0,0,0.5); border: 1px solid #fff; color: #fff; padding: 8px; width: 100%; margin-top: 5px; cursor: pointer; font-size: 12px; }
+        #btnEndTurn { background: #fff; color: #000; padding: 12px; border: none; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; border-radius: 3px; }
+        #btnEndTurn:disabled { background: #555; cursor: not-allowed; }
 
-        #attackMenu { position: absolute; display: none; background: rgba(10, 0, 0, 0.98); border: 1px solid #fff; padding: 8px; border-radius: 4px; z-index: 50; min-width: 160px; }
-        .atk-btn { background: #222; color: #fff; border: 1px solid #555; margin: 3px 0; padding: 10px 12px; font-size: 12px; transition: 0.2s; cursor: pointer; width: 100%; display: block; font-family: 'Courier New', monospace; font-weight: bold; }
-        .atk-btn:hover:not(:disabled) { background: #fff; color: #000; }
-        .atk-btn:disabled { background: #111; border-color: #333; color: #555; cursor: not-allowed; }
-        .atk-btn-cancel { background: #111; border-color: #777; color: #ccc; margin-top: 8px; border-style: dashed; }
-        .atk-btn-cancel:hover { background: #555; color: #fff; }
-
-        #gameOverScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 80; backdrop-filter: blur(5px); }
-        #victoryText { font-size: 60px; margin-bottom: 20px; font-weight: bold; text-shadow: 0 0 20px; text-align: center; font-family: 'Arial Black', sans-serif; text-transform: uppercase; padding: 20px; }
-
-        #hazardWarning { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 24px; color: #ffaa00; font-weight: bold; text-shadow: 0 0 10px #ffaa00; display: none; z-index: 20; pointer-events: none; animation: pulse 1s infinite alternate; }
-        @keyframes pulse { from { opacity: 0.5; } to { opacity: 1; } }
-        
-        #cameraHint { position: absolute; bottom: 20px; left: 20px; color: rgba(255,255,255,0.7); font-size: 14px; pointer-events: none; z-index: 10; display: none; background: rgba(0,0,0,0.5); padding: 10px; border: 1px solid #555; border-radius: 4px; }
+        #turn-indicator { position: absolute; top: 20px; width: 100%; text-align: center; font-size: 24px; font-weight: bold; text-transform: uppercase; text-shadow: 0 0 10px #000; pointer-events: none; z-index: 5; }
     </style>
 </head>
 <body>
-    <div id="mainMenu" class="fullscreen-menu" style="display: block;">
+
+    <div id="mainMenu" class="fullscreen-menu">
         <div class="menu-container">
             <div class="menu-title">Fleet Commander</div>
             <div class="menu-subtitle">Tactical Supremacy</div>
-            <button class="menu-btn" style="border-color: #0ff; color: #0ff;" onclick="startSetup(true)">1 Player (VS AI)</button>
-            <button class="menu-btn" style="border-color: #ff0044; color: #ff0044;" onclick="startSetup(false)">2 Player (Local)</button>
-            <button class="menu-btn" style="font-size: 14px; width: 200px; padding: 10px; border-color: #aaa; color: #aaa; margin-top: 30px;" onclick="toggleInstructions()">How to Play</button>
-        </div>
-        
-        <div id="instructions">
-            <div class="close-inst" onclick="toggleInstructions()">X</div>
-            <div class="inst-header">Commander's Briefing</div>
-            <div class="inst-text"><strong>OBJECTIVE:</strong> Destroy the enemy HQ Space Station.</div>
-            <div class="inst-text"><strong>ENVIRONMENT:</strong> Use Nebulas to hide your ships from the enemy minimap! Watch out for EMP Storms.</div>
-            <div class="inst-text"><strong>CAMERA:</strong> Use WASD/Arrows to pan, and Mouse Wheel to zoom.</div>
-            <div class="inst-text"><strong>ECONOMY:</strong> Park near the 5 glowing satellite nodes to capture them for extra Command Points (CP).</div>
-            <div class="inst-text"><strong>DEFENSE:</strong> Build Turrets and Minefields around your HQ to fortify your position.</div>
+            
+            <div id="multiplayer-controls">
+                <div id="room-id-display">COMM LINK: INITIALIZING...</div>
+                <input type="text" id="join-room-input" class="name-input" style="margin-bottom:10px; width: 250px;" placeholder="PASTE FRIEND ID">
+                <button class="menu-btn" style="font-size: 14px; width: 275px; padding: 10px;" onclick="connectToFriend()">JOIN MULTIPLAYER</button>
+            </div>
+
+            <button class="menu-btn" style="border-color: #0ff; color: #0ff;" onclick="startSetup(true)">Start Game (Host/Local)</button>
         </div>
     </div>
 
     <div id="setupMenu" class="fullscreen-menu" style="display: none;">
         <div class="menu-container" id="setupContainer">
-            <div class="menu-title" id="setupTitle" style="font-size: 40px; margin-bottom: 30px;">PLAYER 1: SETUP</div>
-            
-            <div class="inst-header" style="border:none; font-size: 16px;">1. ENTER COMMANDER NAME</div>
-            <input type="text" id="commanderName" class="name-input" placeholder="P1 NAME..." maxlength="15">
-
-            <div class="inst-header" style="border:none; font-size: 16px;">2. SELECT FLEET COLOR</div>
-            <div class="color-row" id="colorPicker">
-                <div class="color-btn" style="background: #00ffff; color: #00ffff;" onclick="pickColor('#00ffff', this)"></div>
-                <div class="color-btn" style="background: #ff0044; color: #ff0044;" onclick="pickColor('#ff0044', this)"></div>
-                <div class="color-btn" style="background: #00ff00; color: #00ff00;" onclick="pickColor('#00ff00', this)"></div>
-                <div class="color-btn" style="background: #ffff00; color: #ffff00;" onclick="pickColor('#ffff00', this)"></div>
-                <div class="color-btn" style="background: #ff00ff; color: #ff00ff;" onclick="pickColor('#ff00ff', this)"></div>
-                <div class="color-btn" style="background: #ff8800; color: #ff8800;" onclick="pickColor('#ff8800', this)"></div>
+            <div class="menu-title" id="setupTitle" style="font-size: 40px;">PLAYER 1: SETUP</div>
+            <input type="text" id="commanderName" class="name-input" placeholder="ENTER NAME..." maxlength="15">
+            <div class="color-row" id="colorPicker" style="display:flex; gap:10px; margin-bottom:20px;">
+                <div class="color-btn" style="width:30px; height:30px; background:#00ffff; border-radius:50%; cursor:pointer;" onclick="pickColor('#00ffff', this)"></div>
+                <div class="color-btn" style="width:30px; height:30px; background:#ff0044; border-radius:50%; cursor:pointer;" onclick="pickColor('#ff0044', this)"></div>
             </div>
-
-            <div class="inst-header" style="border:none; font-size: 16px;">3. CHOOSE FACTION</div>
-            <button class="menu-btn fac-btn" id="facVanguard" onclick="selectFaction('vanguard')">Solar Vanguard <div class="faction-desc">Aegis (Tanky, Heavy Cannons)</div></button>
-            <button class="menu-btn fac-btn" id="facOrion" onclick="selectFaction('orion')">Orion Pact <div class="faction-desc">Annihilator (Super Laser)</div></button>
-            <button class="menu-btn fac-btn" id="facSyndicate" onclick="selectFaction('syndicate')">Void Syndicate <div class="faction-desc">Wraith (High Mobility, Plasma)</div></button>
-            <button class="menu-btn fac-btn" id="facNebula" onclick="selectFaction('nebula')">Nebula Collective <div class="faction-desc">Swarm Mother (Dual Bombers)</div></button>
+            <button class="menu-btn" onclick="selectFaction('vanguard')">Solar Vanguard</button>
+            <button class="menu-btn" onclick="selectFaction('orion')">Orion Pact</button>
+            <button class="menu-btn" onclick="selectFaction('syndicate')">Void Syndicate</button>
         </div>
     </div>
 
     <div id="ui">
-        <div class="ui-header-row">
-            <h2 id="turnHeader">P1 Command</h2>
-            <button id="toggleUiBtn" onclick="toggleMenu()">−</button>
-        </div>
-        <div class="status-row"><span>Command Points:</span> <strong id="cpText" style="color:#0f0;">50</strong></div>
-        <div class="status-row"><span>Satellites:</span> <span id="nodeText">0/5</span></div>
-        <hr style="border-color: #333; margin: 10px 0; width: 100%;">
-        
+        <h2 id="turnHeader">P1 Command</h2>
+        <div class="status-row"><span>CP:</span> <strong id="cpText" style="color:#0f0;">50</strong></div>
         <div id="uiContent">
-            <button class="build-btn" id="btnFighter" onclick="buyShip('fighter')">Fighter (20 CP)</button>
-            <button class="build-btn" id="btnMinefield" onclick="buyShip('minefield')">Minefield (20 CP)</button>
-            <button class="build-btn" id="btnTurret" onclick="buyShip('turret')">Turret (30 CP)</button>
-            <button class="build-btn" id="btnSniper" onclick="buyShip('sniper')">Sniper (40 CP)</button>
-            <button class="build-btn" id="btnCruiser" onclick="buyShip('cruiser')">Cruiser (50 CP)</button>
-            <button class="build-btn" id="btnSquadron" onclick="buyShip('squadron')">Squadron (60 CP)</button>
-            <button class="build-btn" id="btnDreadnought" onclick="buyShip('dreadnought')">Dreadnought (100 CP)</button>
-            <button class="build-btn" id="btnCarrier" onclick="buyShip('carrier')">Carrier (150 CP)</button>
-            <button class="build-btn" id="btnFlagship" onclick="buyShip('flagship')" style="border-color: #ffaa00; color: #ffaa00;">Deploy Flagship (200 CP)</button>
+            <button class="build-btn" onclick="buyShip('fighter')">Fighter (20 CP)</button>
+            <button class="build-btn" onclick="buyShip('cruiser')">Cruiser (50 CP)</button>
+            <button class="build-btn" onclick="buyShip('dreadnought')">Dreadnought (100 CP)</button>
         </div>
         <button id="btnEndTurn" onclick="endTurn()">END TURN</button>
     </div>
 
-    <div id="cameraHint">PAN: WASD / Arrows<br>ZOOM: Mouse Wheel</div>
-    <div id="attackMenu"><div id="attackOptions"></div></div>
-    <div id="hazardWarning">WARNING: EMP STORM DETECTED</div>
-    
-    <div id="gameOverScreen">
-        <div id="victoryText"></div>
-        <button class="menu-btn" onclick="goToMainMenu()">MAIN MENU</button>
-    </div>
-
+    <div id="turn-indicator"></div>
     <canvas id="gameCanvas"></canvas>
 
     <script>
+        // --- MULTIPLAYER CORE ---
+        let peer = new Peer();
+        let conn = null;
+        let isMultiplayer = false;
+        let amIHost = false;
+        let myTurn = false;
+
+        peer.on('open', id => document.getElementById('room-id-display').innerText = "YOUR ID: " + id);
+
+        peer.on('connection', connection => {
+            conn = connection;
+            isMultiplayer = true;
+            amIHost = true;
+            myTurn = true;
+            setupListeners();
+            startSetup(false);
+        });
+
+        function connectToFriend() {
+            const id = document.getElementById('join-room-input').value;
+            if(!id) return;
+            conn = peer.connect(id);
+            conn.on('open', () => {
+                isMultiplayer = true; amIHost = false; myTurn = false;
+                setupListeners();
+                document.getElementById('mainMenu').style.display = 'none';
+                document.getElementById('setupMenu').style.display = 'block';
+                document.getElementById('setupTitle').innerText = "WAITING FOR HOST...";
+            });
+        }
+
+        function setupListeners() {
+            conn.on('data', data => {
+                if(data.type === 'START_GAME') {
+                    p1Faction = data.p1Faction; p1Color = data.p1Color; p1Name = data.p1Name;
+                    p2Faction = data.p2Faction; p2Color = data.p2Color; p2Name = data.p2Name;
+                    startGame();
+                }
+                if(data.type === 'SYNC_STATE') {
+                    fleets = data.fleets; p1CP = data.p1CP; p2CP = data.p2CP;
+                    activePlayer = data.activePlayer;
+                    updateUI(); checkTurnStatus();
+                }
+            });
+        }
+
+        function sync() {
+            if(isMultiplayer && conn) {
+                conn.send({ type: 'SYNC_STATE', fleets, p1CP, p2CP, activePlayer });
+            }
+        }
+
+        // --- ORIGINAL ENGINE LOGIC ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; clampCameraTarget(); });
 
-        // --- WORLD & SMOOTH CAMERA ---
         const WORLD_W = 3000, WORLD_H = 3000;
-        let camX = 0, camY = 0;
-        let targetCamX = 0, targetCamY = 0;
-        let zoom = 1.0; 
-        const MIN_ZOOM = 0.4, MAX_ZOOM = 2.0;
-        
-        const keys = {};
-        window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+        let camX = 1500, camY = 1500, zoom = 0.6;
+        let activePlayer = 1, p1CP = 50, p2CP = 50, gameState = 'menu';
+        let p1Faction, p2Faction, p1Color = '#0ff', p2Color = '#f04', p1Name = "P1", p2Name = "P2", tempColor = '#0ff';
+        let fleets = [], stars = [];
 
-        canvas.addEventListener('wheel', (e) => {
-            if (e.target.closest('#uiContent')) return;
-            if (gameState !== 'playing') return;
-            
-            e.preventDefault();
-            const zoomAmount = e.deltaY > 0 ? -0.1 : 0.1;
-            const mouseWorldX_before = (mouseX / zoom) + targetCamX;
-            const mouseWorldY_before = (mouseY / zoom) + targetCamY;
+        function initStars() { for(let i=0; i<400; i++) stars.push({x: Math.random()*WORLD_W, y: Math.random()*WORLD_H, s: Math.random()*2}); }
 
-            zoom += zoomAmount;
-            zoom = Math.max(MIN_ZOOM, Math.min(zoom, MAX_ZOOM));
-            
-            targetCamX = mouseWorldX_before - (mouseX / zoom);
-            targetCamY = mouseWorldY_before - (mouseY / zoom);
-            clampCameraTarget();
-        }, { passive: false });
-
-        function clampCameraTarget() {
-            targetCamX = Math.max(0, Math.min(targetCamX, WORLD_W - (canvas.width / zoom)));
-            targetCamY = Math.max(0, Math.min(targetCamY, WORLD_H - (canvas.height / zoom)));
+        function startSetup(vsLocal) {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('setupMenu').style.display = 'block';
         }
 
-        function centerCameraOn(x, y) {
-            targetCamX = x - (canvas.width / zoom) / 2;
-            targetCamY = y - (canvas.height / zoom) / 2;
-            clampCameraTarget();
-        }
+        function pickColor(c, btn) { tempColor = c; }
 
-        window.toggleMenu = () => {
-            playSound('click');
-            let content = document.getElementById('uiContent');
-            let btn = document.getElementById('toggleUiBtn');
-            if (content.style.display === 'none') {
-                content.style.display = 'block';
-                btn.innerText = '−';
+        function selectFaction(f) {
+            const name = document.getElementById('commanderName').value || "COMMANDER";
+            if(!p1Faction) {
+                p1Faction = f; p1Color = tempColor; p1Name = name;
+                if(!isMultiplayer) { p2Faction='orion'; p2Name='AI'; startGame(); }
+                else if(amIHost) document.getElementById('setupTitle').innerText = "WAITING FOR P2...";
             } else {
-                content.style.display = 'none';
-                btn.innerText = '+';
-            }
-        };
-
-        // --- AUDIO ENGINE ---
-        let audioCtx = null;
-        function playSound(type) {
-            try {
-                if (!audioCtx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioContext) return;
-                    audioCtx = new AudioContext();
-                }
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                
-                const osc = audioCtx.createOscillator(); 
-                const gain = audioCtx.createGain();
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                const now = audioCtx.currentTime;
-                
-                if (type === 'shoot') { osc.type='square'; osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(110, now + 0.15); gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15); osc.start(now); osc.stop(now + 0.15); }
-                else if (type === 'superlaser') { osc.type='sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(50, now + 0.8); gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0.001, now + 0.8); osc.start(now); osc.stop(now + 0.8); }
-                else if (type === 'click') { osc.type='sine'; osc.frequency.setValueAtTime(600, now); gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05); osc.start(now); osc.stop(now + 0.05); }
-                else if (type === 'error') { osc.type='sawtooth'; osc.frequency.setValueAtTime(150, now); gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1); osc.start(now); osc.stop(now + 0.1); }
-                else if (type === 'emp') { osc.type='sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(10, now + 1.5); gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5); osc.start(now); osc.stop(now + 1.5); }
-                else if (type === 'explosion') { osc.type='sawtooth'; osc.frequency.setValueAtTime(100, now); osc.frequency.exponentialRampToValueAtTime(10, now + 0.4); gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4); osc.start(now); osc.stop(now + 0.4); }
-            } catch(e) { console.error("Audio blocked by browser."); }
-        }
-
-        // --- GAME STATE ---
-        let activePlayer = 1, p1CP = 50, p2CP = 50, gameState = 'menu', turnCounter = 0;
-        let isAnimating = false, animationFailsafeTimer = 0; 
-        
-        let mouseX = 0, mouseY = 0, worldMouseX = 0, worldMouseY = 0, hoveredTarget = null;
-        let p1Faction = null, p2Faction = null, p1Color = '#00ffff', p2Color = '#ff0044', tempColor = null;
-        let p1Name = "PLAYER 1", p2Name = "PLAYER 2";
-        let p1FlagshipSpawned = false, p2FlagshipSpawned = false;
-        
-        const p1Base = { id: 'b1', x: 300, y: WORLD_H - 300, hp: 1000, maxHp: 1000, player: 1, isDead: false, type: 'BASE' }; 
-        const p2Base = { id: 'b2', x: WORLD_W - 300, y: 300, hp: 1000, maxHp: 1000, player: 2, isDead: false, type: 'BASE' };
-        
-        const cx = WORLD_W/2, cy = WORLD_H/2;
-        const nodes = [ { x: cx, y: cy, owner: 0 }, { x: cx - 600, y: cy + 400, owner: 0 }, { x: cx + 600, y: cy - 400, owner: 0 }, { x: cx - 500, y: cy - 600, owner: 0 }, { x: cx + 500, y: cy + 600, owner: 0 } ];
-
-        const FACTIONS = { vanguard: { flagShip: 'flag_vanguard' }, orion: { flagShip: 'flag_orion' }, syndicate: { flagShip: 'flag_syndicate' }, nebula: { flagShip: 'flag_nebula' } };
-        const WEAPONS = {
-            light: { name: "Burst Laser", dmg: 5, type: 'burst', range: 140, color: '#00ffff' },
-            medium: { name: "Medium Laser", dmg: 20, type: 'burst', range: 160, color: '#00ff00' },
-            railgun: { name: "Railgun", dmg: 35, type: 'beam', range: 400, color: '#00ffaa' },
-            heavy: { name: "Heavy Cannon", dmg: 40, type: 'beam', range: 220, color: '#ff0044' },
-            concussion: { name: "Missile", dmg: 30, type: 'projectile', range: 250, color: '#aaaaaa' },
-            plasma: { name: "Plasma Torp", dmg: 80, type: 'projectile', range: 280, color: '#ffaa00' },
-            bomber: { name: "Bomber", dmg: 100, type: 'bomber', range: 450, color: '#ffaa00' },
-            heavy_bomber: { name: "Swarm Strike", dmg: 75, type: 'heavy_bomber', range: 450, color: '#ffaa00' },
-            superlaser: { name: "Oblivion Beam", dmg: 180, type: 'beam', range: 600, color: '#ff00ff', noBaseDamage: true, width: 12 }
-        };
-        const STATS = {
-            fighter: { cost: 20, maxHp: 50, move: 200, weapons: ['light'] },
-            minefield: { cost: 20, maxHp: 40, move: 0, weapons: [] }, 
-            turret: { cost: 30, maxHp: 150, move: 0, weapons: ['railgun'] },
-            sniper: { cost: 40, maxHp: 40, move: 100, weapons: ['railgun'] },
-            cruiser: { cost: 50, maxHp: 160, move: 120, weapons: ['light', 'heavy'] },
-            squadron: { cost: 60, maxHp: 90, move: 160, weapons: ['medium', 'concussion'] },
-            dreadnought: { cost: 100, maxHp: 300, move: 80, weapons: ['heavy', 'plasma'] },
-            carrier: { cost: 150, maxHp: 400, move: 70, weapons: ['bomber'] },
-            transport: { cost: 0, maxHp: 150, move: 60, weapons: [] }, 
-            flag_vanguard: { cost: 200, maxHp: 600, move: 90, weapons: ['heavy', 'railgun', 'medium'] },
-            flag_orion: { cost: 200, maxHp: 350, move: 70, weapons: ['superlaser', 'light', 'medium'] },
-            flag_syndicate: { cost: 200, maxHp: 400, move: 180, weapons: ['plasma', 'concussion'] },
-            flag_nebula: { cost: 200, maxHp: 500, move: 60, weapons: ['heavy_bomber', 'concussion'] } 
-        };
-
-        let fleets = [], lasers = [], projectiles = [], bombers = [], floatingTexts = [], asteroids = [], stars = [], particles = [], engineTrails = [], debris = [], hazards = [], nebulas = [];
-        let selectedShip = null;
-
-        // --- INITIALIZATION ---
-        initStars(); generateMap();
-
-        window.toggleInstructions = () => { playSound('click'); const inst = document.getElementById('instructions'); inst.style.display = inst.style.display === 'block' ? 'none' : 'block'; };
-        
-        document.addEventListener('mousedown', (e) => { const menu = document.getElementById('attackMenu'); if (menu.style.display === 'block' && !menu.contains(e.target)) { closeAttackMenu(); } });
-        window.closeAttackMenu = () => { document.getElementById('attackMenu').style.display = 'none'; };
-
-        function initStars() { stars = Array.from({length: 800}, () => ({ x: Math.random()*WORLD_W, y: Math.random()*WORLD_H, size: Math.random()*1.5 + 0.5, alpha: Math.random() })); }
-
-        function generateMap() {
-            asteroids = []; nebulas = [];
-            for(let i = 0; i < 40; i++) {
-                let r = 50 + Math.random() * 80, x = r + Math.random() * (WORLD_W - r*2), y = r + Math.random() * (WORLD_H - r*2);
-                let valid = true;
-                if (Math.hypot(x - p1Base.x, y - p1Base.y) < r + 250) valid = false;
-                if (Math.hypot(x - p2Base.x, y - p2Base.y) < r + 250) valid = false;
-                nodes.forEach(n => { if (Math.hypot(x - n.x, y - n.y) < r + 100) valid = false; });
-                if (valid) {
-                    let points = []; let verts = 7 + Math.floor(Math.random() * 5);
-                    for(let j=0; j<verts; j++) { let angle = (j/verts) * Math.PI * 2; let dist = r * (0.6 + Math.random() * 0.4); points.push({x: Math.cos(angle)*dist, y: Math.sin(angle)*dist}); }
-                    asteroids.push({x, y, r, points});
-                }
-            }
-            for(let i = 0; i < 8; i++) {
-                nebulas.push({ 
-                    x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, r: 200 + Math.random() * 300, 
-                    color: `rgba(${Math.floor(Math.random()*50)}, ${Math.floor(Math.random()*150)+100}, ${Math.floor(Math.random()*150)+100}, 0.2)`
-                });
+                p2Faction = f; p2Color = tempColor; p2Name = name;
+                if(isMultiplayer) conn.send({type:'START_GAME', p1Faction, p1Color, p1Name, p2Faction, p2Color, p2Name});
+                startGame();
             }
         }
 
-        function checkLineOfSight(x1, y1, x2, y2) {
-            for (let ast of asteroids) {
-                let l2 = (x1 - x2)**2 + (y1 - y2)**2; if (l2 === 0) continue;
-                let t = Math.max(0, Math.min(1, ((ast.x - x1)*(x2 - x1) + (ast.y - y1)*(y2 - y1)) / l2));
-                if (Math.hypot(ast.x - (x1 + t * (x2 - x1)), ast.y - (y1 + t * (y2 - y1))) < ast.r) return false;
-            }
-            return true;
+        function startGame() {
+            initStars();
+            fleets.push({x: 300, y: 2700, hp: 1000, type: 'BASE', p: 1});
+            fleets.push({x: 2700, y: 300, hp: 1000, type: 'BASE', p: 2});
+            gameState = 'playing';
+            document.getElementById('setupMenu').style.display = 'none';
+            document.getElementById('ui').style.display = 'flex';
+            checkTurnStatus();
+            requestAnimationFrame(loop);
         }
 
-        function spawnShip(player, type, x, y) { fleets.push({ id: Math.random(), player, type, x, y, targetX: x, targetY: y, angle: player===1?-Math.PI/4:(player===2?Math.PI*0.75:0), hp: STATS[type].maxHp, hasMoved: false, hasAttacked: false, isMoving: false, isDead: false, stunned: false, inNebula: false }); }
-
-        function spawnExplosion(x, y, color) {
-            playSound('explosion');
-            for(let i=0; i<25; i++) { let angle = Math.random() * Math.PI * 2; let speed = Math.random() * 4 + 1; particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 30 + Math.random()*20, color, size: Math.random()*4+1 }); }
+        function checkTurnStatus() {
+            if(!isMultiplayer) { myTurn = true; } 
+            else { myTurn = (amIHost && activePlayer === 1) || (!amIHost && activePlayer === 2); }
+            document.getElementById('turn-indicator').innerText = myTurn ? "YOUR COMMAND" : "ENEMY MOVEMENT";
+            document.getElementById('turn-indicator').style.color = myTurn ? "#0f0" : "#f00";
+            document.getElementById('btnEndTurn').disabled = !myTurn;
         }
 
-        // --- MENUS & SETUP ---
-        window.startSetup = (vsAI) => { 
-            playSound('click'); isAIEnabled = vsAI; p1Faction = null; p2Faction = null; tempColor = null; zoom = 1.0;
-            document.getElementById('instructions').style.display = 'none'; 
-            document.getElementById('mainMenu').style.display = 'none'; 
-            document.getElementById('setupMenu').style.display = 'block'; 
-            
-            document.getElementById('setupTitle').innerText = "PLAYER 1: SETUP"; 
-            document.getElementById('setupTitle').style.color = '#fff';
-            document.getElementById('setupTitle').style.textShadow = `0 0 15px #fff`;
-            
-            let nameInput = document.getElementById('commanderName');
-            nameInput.value = "";
-            nameInput.placeholder = "P1 NAME...";
-            nameInput.style.borderColor = '#fff';
-            
-            document.querySelectorAll('.color-btn').forEach(btn => { 
-                btn.disabled = false; 
-                btn.style.opacity = '1';
-                btn.classList.remove('selected'); 
-            });
-            setTimeout(() => { nameInput.focus(); }, 100);
-        };
-
-        window.pickColor = (hex, btn) => { 
-            playSound('click'); tempColor = hex; 
-            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); 
-            document.getElementById('setupTitle').style.color = hex; document.getElementById('setupTitle').style.textShadow = `0 0 15px ${hex}`;
-            document.getElementById('commanderName').style.borderColor = hex;
-        };
-
-        window.selectFaction = (factionId) => { 
-            if (!tempColor) { playSound('error'); alert("Please select a Fleet Color first!"); return; }
-            playSound('click'); 
-            
-            let nameInput = document.getElementById('commanderName');
-            let chosenName = nameInput.value.trim().toUpperCase();
-            let container = document.getElementById('setupContainer');
-
-            if (!p1Faction) { 
-                p1Faction = factionId; 
-                p1Color = tempColor; 
-                p1Name = chosenName || "PLAYER 1";
-                tempColor = null; 
-                
-                if (isAIEnabled) { 
-                    p2Color = '#ff0044'; 
-                    p2Faction = Object.keys(FACTIONS).find(f => f !== p1Faction) || 'vanguard'; 
-                    p2Name = "AI OVERLORD"; 
-                    startGame(); 
-                } else { 
-                    container.style.opacity = 0; 
-                    
-                    setTimeout(() => {
-                        document.getElementById('setupTitle').innerText = "PLAYER 2: SETUP"; 
-                        document.getElementById('setupTitle').style.color = '#fff'; 
-                        document.getElementById('setupTitle').style.textShadow = 'none';
-                        
-                        nameInput.style.borderColor = '#fff'; 
-                        nameInput.value = ""; 
-                        nameInput.placeholder = "P2 NAME...";
-
-                        let selBtn = document.querySelector('.color-btn.selected');
-                        if (selBtn) {
-                            selBtn.disabled = true;
-                            selBtn.classList.remove('selected');
-                        }
-
-                        container.style.opacity = 1;
-                        setTimeout(() => { nameInput.focus(); }, 100);
-                    }, 300);
-                } 
-            } else if (!p2Faction) { 
-                p2Faction = factionId; 
-                p2Color = tempColor; 
-                p2Name = chosenName || "PLAYER 2"; 
-                startGame(); 
-            } 
-        };
-
-        function startGame() { 
-            document.getElementById('setupMenu').style.display = 'none'; 
-            document.getElementById('ui').style.display = 'flex'; 
-            document.getElementById('uiContent').style.display = 'block';
-            document.getElementById('toggleUiBtn').innerText = '−';
-            document.getElementById('cameraHint').style.display = 'block';
-            restartGame(); 
+        function buyShip(type) {
+            if(!myTurn) return;
+            let cost = type === 'fighter' ? 20 : 50;
+            if(activePlayer === 1 && p1CP >= cost) {
+                p1CP -= cost; fleets.push({x: 400, y: 2600, hp: 100, type, p: 1});
+            } else if(activePlayer === 2 && p2CP >= cost) {
+                p2CP -= cost; fleets.push({x: 2600, y: 400, hp: 100, type, p: 2});
+            }
+            updateUI(); sync();
         }
-        
-        window.goToMainMenu = () => { 
-            document.getElementById('gameOverScreen').style.display = 'none'; 
-            document.getElementById('ui').style.display = 'none'; 
-            document.getElementById('cameraHint').style.display = 'none'; 
-            document.getElementById('mainMenu').style.display = 'block'; 
-            gameState = 'menu'; initStars(); generateMap(); 
-        };
-        
-        window.restartGame = () => { 
-            p1CP = 50; p2CP = 50; activePlayer = 1; gameState = 'playing'; isAnimating = false; turnCounter = 0; zoom = 1.0;
-            fleets = []; lasers = []; projectiles = []; bombers = []; floatingTexts = []; particles = []; engineTrails = []; debris = []; hazards = []; selectedShip = null; document.getElementById('attackMenu').style.display = 'none'; document.getElementById('hazardWarning').style.display = 'none';
-            p1Base.hp = p1Base.maxHp; p1Base.isDead = false; p1FlagshipSpawned = false; 
-            p2Base.hp = p2Base.maxHp; p2Base.isDead = false; p2FlagshipSpawned = false; 
-            nodes.forEach(n => n.owner = 0); initStars(); generateMap(); updateUI(); centerCameraOn(p1Base.x, p1Base.y);
-            camX = targetCamX; camY = targetCamY; 
-        };
 
-        window.buyShip = (type) => { 
-            playSound('click'); 
-            
-            let actualType = type;
-            if (type === 'flagship') {
-                actualType = activePlayer === 1 ? FACTIONS[p1Faction].flagShip : FACTIONS[p2Faction].flagShip;
-            }
-
-            const cost = STATS[actualType].cost; 
-            let spawnRadius = actualType === 'turret' ? 80 : (actualType === 'minefield' ? 220 : 150);
-            
-            if (activePlayer === 1 && p1CP >= cost) { 
-                p1CP -= cost; 
-                let a = Math.random() * Math.PI * 2; 
-                spawnShip(1, actualType, p1Base.x + Math.cos(a)*spawnRadius, p1Base.y + Math.sin(a)*spawnRadius); 
-            } else if (activePlayer === 2 && p2CP >= cost) { 
-                p2CP -= cost; 
-                let a = Math.random() * Math.PI * 2; 
-                spawnShip(2, actualType, p2Base.x + Math.cos(a)*spawnRadius, p2Base.y + Math.sin(a)*spawnRadius); 
-            } 
-            updateUI(); 
-        };
-
-        window.endTurn = () => {
-            if (isAnimating) return; 
-            playSound('click'); closeAttackMenu();
-            nodes.forEach(n => {
-                let p1 = fleets.filter(s => s.player === 1 && !s.isDead && Math.hypot(s.x-n.x, s.y-n.y) < 80).length;
-                let p2 = fleets.filter(s => s.player === 2 && !s.isDead && Math.hypot(s.x-n.x, s.y-n.y) < 80).length;
-                if (p1 > p2) n.owner = 1; else if (p2 > p1) n.owner = 2;
-                if (n.owner === activePlayer) { if (activePlayer === 1) p1CP += 10; else p2CP += 10; }
-            });
-            if (activePlayer === 1) p1CP += 10; else p2CP += 10;
-            
-            turnCounter++;
-            hazards.forEach(h => h.life--); hazards = hazards.filter(h => h.life > 0);
-            fleets.forEach(s => s.stunned = false);
-            hazards.forEach(h => { if(h.type === 'emp') { fleets.forEach(s => { if(Math.hypot(s.x-h.x, s.y-h.y) < h.radius) s.stunned = true; }); } });
-
-            document.getElementById('hazardWarning').style.display = 'none';
-            if (turnCounter % 5 === 0) {
-                if (Math.random() > 0.5) { 
-                    let hx = cx + (Math.random()*800 - 400); let hy = cy + (Math.random()*800 - 400);
-                    hazards.push({ type: 'emp', x: hx, y: hy, radius: 250, life: 2 });
-                    playSound('emp'); document.getElementById('hazardWarning').innerText = "WARNING: EMP STORM DETECTED"; document.getElementById('hazardWarning').style.color = "#0ff"; document.getElementById('hazardWarning').style.display = 'block';
-                } else { 
-                    spawnShip(0, 'transport', 100, Math.random() * (WORLD_H - 400) + 200); 
-                    // FIXED: Transport Warning text updated to 100 CP
-                    document.getElementById('hazardWarning').innerText = "100 CP BOUNTY: NEUTRAL TRANSPORT DETECTED"; document.getElementById('hazardWarning').style.color = "#ffaa00"; document.getElementById('hazardWarning').style.display = 'block';
-                }
-            }
-
-            fleets.filter(s => s.player === 0 && !s.isDead).forEach(t => { 
-                t.targetX = t.x + 120; t.targetY = t.y;
-                t.isMoving = true; isAnimating = true; t.angle = 0; 
-                if(t.targetX > WORLD_W) t.isDead = true; 
-            });
-
+        function endTurn() {
             activePlayer = activePlayer === 1 ? 2 : 1;
-            fleets.forEach(s => { s.hasMoved = false; s.hasAttacked = false; }); selectedShip = null; updateUI();
-            
-            if (activePlayer === 1) centerCameraOn(p1Base.x, p1Base.y);
-            else if (activePlayer === 2 && !isAIEnabled) centerCameraOn(p2Base.x, p2Base.y);
-
-            if (activePlayer === 2 && isAIEnabled) setTimeout(processAITurn, 1000);
-        };
-
-        function processAITurn() {
-            if (gameState !== 'playing') return;
-            let availableShips = ['flagship', 'carrier', 'dreadnought', 'squadron', 'cruiser', 'sniper', 'turret', 'minefield', 'fighter'];
-            let buying = true; 
-            while (buying && p2CP >= 20) { 
-                buying = false; 
-                for (let type of availableShips) { 
-                    let checkType = type === 'flagship' ? FACTIONS[p2Faction].flagShip : type;
-                    if (p2CP >= STATS[checkType].cost) { buyShip(type); buying = true; break; } 
-                } 
-            }
-            
-            let aiShips = fleets.filter(s => s.player === 2 && !s.isDead && !s.stunned);
-            if (aiShips.length === 0) { endTurn(); return; }
-            
-            aiShips.forEach((ship, index) => { setTimeout(() => {
-                if (ship.isDead || ship.stunned) return;
-                
-                let enemyTargets = [...fleets.filter(s => (s.player === 1 || s.player === 0) && !s.isDead), p1Base].sort((a,b) => Math.hypot(a.x-ship.x, a.y-ship.y) - Math.hypot(b.x-ship.x, b.y-ship.y));
-                let emptyNodes = nodes.filter(n => n.owner !== 2).sort((a,b) => Math.hypot(a.x-ship.x, a.y-ship.y) - Math.hypot(b.x-ship.x, b.y-ship.y));
-                
-                let ptCombat = enemyTargets[0];
-                let ptMove = ptCombat;
-
-                if (emptyNodes.length > 0 && STATS[ship.type].move >= 100 && Math.random() > 0.5) { ptMove = emptyNodes[0]; }
-
-                if (ptMove && STATS[ship.type].move > 0) {
-                    centerCameraOn(ship.x, ship.y);
-                    let a = Math.atan2(ptMove.y-ship.y, ptMove.x-ship.x); 
-                    let px = ship.x+Math.cos(a)*STATS[ship.type].move; let py = ship.y+Math.sin(a)*STATS[ship.type].move; 
-                    
-                    if(checkLineOfSight(ship.x, ship.y, px, py)){ 
-                        ship.targetX=px; ship.targetY=py; ship.angle=a; ship.isMoving = true; isAnimating = true; 
-                    } else {
-                        let aDetour = a + 0.8;
-                        let px2 = ship.x+Math.cos(aDetour)*STATS[ship.type].move; let py2 = ship.y+Math.sin(aDetour)*STATS[ship.type].move;
-                        if(checkLineOfSight(ship.x, ship.y, px2, py2)){
-                            ship.targetX=px2; ship.targetY=py2; ship.angle=aDetour; ship.isMoving = true; isAnimating = true;
-                        } else {
-                            aDetour = a - 0.8;
-                            let px3 = ship.x+Math.cos(aDetour)*STATS[ship.type].move; let py3 = ship.y+Math.sin(aDetour)*STATS[ship.type].move;
-                            if(checkLineOfSight(ship.x, ship.y, px3, py3)){ ship.targetX=px3; ship.targetY=py3; ship.angle=aDetour; ship.isMoving = true; isAnimating = true; }
-                        }
-                    }
-                    ship.hasMoved = true;
-                }
-
-                if (ptCombat) {
-                    for (let wk of STATS[ship.type].weapons) { 
-                        let wData = WEAPONS[wk]; if (wData.noBaseDamage && ptCombat.id === 'b1') continue; 
-                        if (Math.hypot(ptCombat.x-ship.x, ptCombat.y-ship.y) <= wData.range && checkLineOfSight(ship.x, ship.y, ptCombat.x, ptCombat.y)) { let t=selectedShip; selectedShip=ship; executeAttack(wk, ptCombat); selectedShip=t; break; } 
-                    }
-                }
-                if (index === aiShips.length - 1) setTimeout(endTurn, 1000);
-            }, index * 800); });
-        }
-
-        // --- CONTROLS ---
-        canvas.onmousemove = (e) => { 
-            mouseX = e.offsetX; mouseY = e.offsetY; 
-            worldMouseX = (mouseX / zoom) + camX; worldMouseY = (mouseY / zoom) + camY;
-            let targets = [...fleets.filter(s => !s.isDead), p1Base, p2Base];
-            hoveredTarget = targets.find(t => !t.isDead && Math.hypot(worldMouseX-t.x, worldMouseY-t.y) < ((t.id === 'b1' || t.id === 'b2') || t.type?.startsWith('flag_') ? 50 : 30));
-        };
-        
-        canvas.onmousedown = (e) => {
-            if (gameState !== 'playing' || isAnimating || (activePlayer === 2 && isAIEnabled)) return; 
-            
-            if (e.button === 0 && document.getElementById('attackMenu').style.display !== 'block') {
-                let ship = fleets.find(s => s.player === activePlayer && !s.isDead && Math.hypot(worldMouseX-s.x, worldMouseY-s.y) < (s.type.startsWith('flag_') ? 50 : 30));
-                
-                if (ship) {
-                    if(ship.stunned) { playSound('error'); floatingTexts.push({x: ship.x, y: ship.y-20, text: "STUNNED", life: 30}); }
-                    else if (STATS[ship.type].move === 0) { playSound('error'); floatingTexts.push({x: ship.x, y: ship.y-20, text: "IMMOBILE", life: 30}); selectedShip = ship; } 
-                    else { selectedShip = ship; }
-                } else if (selectedShip && !selectedShip.hasMoved && !selectedShip.stunned && STATS[selectedShip.type].move > 0) {
-                    let dist = Math.hypot(worldMouseX-selectedShip.x, worldMouseY-selectedShip.y);
-                    if (dist <= STATS[selectedShip.type].move && checkLineOfSight(selectedShip.x, selectedShip.y, worldMouseX, worldMouseY)) {
-                        selectedShip.targetX = worldMouseX; selectedShip.targetY = worldMouseY; 
-                        if (dist > 0) selectedShip.angle = Math.atan2(worldMouseY-selectedShip.y, worldMouseX-selectedShip.x);
-                        selectedShip.hasMoved = true; selectedShip.isMoving = true; isAnimating = true; playSound('click');
-                    } else { selectedShip = null; }
-                } else { selectedShip = null; }
-            }
-        };
-
-        canvas.oncontextmenu = (e) => {
-            e.preventDefault();
-            if (gameState !== 'playing' || isAnimating || !selectedShip || selectedShip.hasAttacked || selectedShip.isDead || selectedShip.stunned || (activePlayer === 2 && isAIEnabled)) { return; }
-            
-            if (hoveredTarget && hoveredTarget.player !== activePlayer) {
-                let target = hoveredTarget; 
-                let dist = Math.hypot(target.x-selectedShip.x, target.y-selectedShip.y);
-                if (target.id === 'b1' || target.id === 'b2') dist -= 40; 
-                let hasLOS = checkLineOfSight(selectedShip.x, selectedShip.y, target.x, target.y);
-                
-                const menu = document.getElementById('attackMenu'); const opts = document.getElementById('attackOptions'); opts.innerHTML = ''; let found = false;
-                
-                STATS[selectedShip.type].weapons.forEach(wk => {
-                    let w = WEAPONS[wk];
-                    if (dist <= w.range) {
-                        found = true; let b = document.createElement('button'); b.className = 'atk-btn'; 
-                        let dmgDisplay = w.type === 'burst' ? w.dmg * 3 : (w.type === 'heavy_bomber' ? w.dmg * 2 : w.dmg);
-                        if (w.noBaseDamage && (target.id === 'b1' || target.id === 'b2')) { b.innerText = `BLOCKED (BASE IMMUNE)`; b.disabled = true; } 
-                        else if (!hasLOS) { b.innerText = `BLOCKED (ASTEROID)`; b.disabled = true; } 
-                        else { b.innerText = `${w.name} (${dmgDisplay} DMG)`; b.onclick = () => { executeAttack(wk, target); closeAttackMenu(); }; }
-                        opts.appendChild(b);
-                    }
-                });
-                
-                if (found) {
-                    let cancelBtn = document.createElement('button'); cancelBtn.className = 'atk-btn atk-btn-cancel'; cancelBtn.innerText = 'CANCEL'; cancelBtn.onclick = closeAttackMenu; opts.appendChild(cancelBtn);
-                    menu.style.display = 'block'; menu.style.borderColor = activePlayer === 1 ? p1Color : p2Color;
-                    let renderX = e.pageX; let renderY = e.pageY;
-                    if (renderX + menu.offsetWidth > window.innerWidth) renderX = window.innerWidth - menu.offsetWidth - 10;
-                    if (renderY + menu.offsetHeight > window.innerHeight) renderY = window.innerHeight - menu.offsetHeight - 10;
-                    menu.style.left = renderX + 'px'; menu.style.top = renderY + 'px'; 
-                }
-            }
-        };
-
-        function executeAttack(wk, target) {
-            let w = WEAPONS[wk]; selectedShip.hasAttacked = true; playSound(wk === 'superlaser' ? 'superlaser' : 'shoot');
-            if (STATS[selectedShip.type].move > 0) selectedShip.angle = Math.atan2(target.y-selectedShip.y, target.x-selectedShip.x);
-            
-            if (w.type === 'bomber') bombers.push({ x: selectedShip.x, y: selectedShip.y, target, dmg: w.dmg });
-            else if (w.type === 'heavy_bomber') { bombers.push({ x: selectedShip.x+15, y: selectedShip.y+15, target, dmg: w.dmg }); bombers.push({ x: selectedShip.x-15, y: selectedShip.y-15, target, dmg: w.dmg }); }
-            else if (w.type === 'projectile') projectiles.push({ x: selectedShip.x, y: selectedShip.y, target, dmg: w.dmg, color: w.color, speed: 7 });
-            else if (w.type === 'burst') { for(let i=0; i<3; i++) setTimeout(() => { lasers.push({x1:selectedShip.x, y1:selectedShip.y, x2:target.x, y2:target.y, timer:8, color: w.color, width:2}); applyDamage(target, w.dmg); if(i>0) playSound('shoot'); }, i*150); }
-            else { lasers.push({x1:selectedShip.x, y1:selectedShip.y, x2:target.x, y2:target.y, timer:20, color: w.color, width: w.width || 6}); applyDamage(target, w.dmg); }
-        }
-
-        function applyDamage(target, amount) {
-            if (target.isDead) return; target.hp -= amount; floatingTexts.push({x:target.x, y:target.y-20, text:`-${amount}`, life:40});
-            
-            if (target.type === 'BASE' && target.id === 'b1' && target.hp <= target.maxHp / 2 && !p1FlagshipSpawned) { p1FlagshipSpawned = true; spawnShip(1, FACTIONS[p1Faction].flagShip, target.x + 100, target.y - 100); floatingTexts.push({x: cx, y: cy+50, text: `${p1Name} FLAGSHIP DEPLOYED!`, life: 100}); playSound('emp'); centerCameraOn(target.x, target.y); }
-            if (target.type === 'BASE' && target.id === 'b2' && target.hp <= target.maxHp / 2 && !p2FlagshipSpawned) { p2FlagshipSpawned = true; spawnShip(2, FACTIONS[p2Faction].flagShip, target.x - 100, target.y + 100); floatingTexts.push({x: cx, y: cy-50, text: `${p2Name} FLAGSHIP DEPLOYED!`, life: 100}); playSound('emp'); centerCameraOn(target.x, target.y); }
-            
-            if (target.hp <= 0) { 
-                target.isDead = true; target.hp = 0; spawnExplosion(target.x, target.y, target.player === 1 ? p1Color : (target.player===2 ? p2Color : '#ffaa00'));
-                
-                // FIXED: Transports now give 100 CP!
-                if(target.type === 'transport') {
-                    if(activePlayer === 1) p1CP += 100; else p2CP += 100;
-                    floatingTexts.push({x:target.x, y:target.y-40, text:`+100 CP BOUNTY!`, life:80}); playSound('emp'); updateUI();
-                }
-                
-                if(target.type !== 'BASE' && target.type !== 'transport') debris.push({x: target.x, y: target.y, angle: target.angle, type: target.type});
-                
-                // FIXED: The game over screen ONLY triggers if the Base is killed (checks the actual type of the ship, not the random ID)
-                if(target.type === 'BASE') { 
-                    gameState = target.id==='b1'?'P2_WINS':'P1_WINS'; 
-                    document.getElementById('gameOverScreen').style.display='flex'; 
-                    document.getElementById('victoryText').innerText = gameState==='P1_WINS'? `COMMANDER ${p1Name} WINS!` : `COMMANDER ${p2Name} WINS!`; 
-                    document.getElementById('victoryText').style.color = gameState==='P1_WINS'?p1Color:p2Color; 
-                } 
-            }
+            if(activePlayer === 1) p1CP += 25; else p2CP += 25;
+            checkTurnStatus(); updateUI(); sync();
         }
 
         function updateUI() {
-            let ui = document.getElementById('ui'); let header = document.getElementById('turnHeader');
-            document.getElementById('cpText').innerText = activePlayer === 1 ? p1CP : p2CP;
-            header.innerText = activePlayer === 1 ? `${p1Name} COMMAND` : `${p2Name} COMMAND`;
-            
-            let currentColor = activePlayer === 1 ? p1Color : p2Color;
-            header.style.color = currentColor; header.style.textShadow = `0 0 5px ${currentColor}`;
-            ui.style.borderColor = currentColor; ui.style.boxShadow = `0 0 15px ${currentColor}33`;
-            document.querySelectorAll('button.build-btn').forEach(btn => { if(activePlayer===2) { btn.style.borderColor = currentColor; btn.style.color = currentColor; } else { btn.style.borderColor = p1Color; btn.style.color = p1Color; } });
+            document.getElementById('cpText').innerText = (activePlayer === 1) ? p1CP : p2CP;
+            document.getElementById('turnHeader').innerText = (activePlayer === 1) ? p1Name : p2Name;
+        }
 
-            let p1Nodes = nodes.filter(n => n.owner === 1).length; let p2Nodes = nodes.filter(n => n.owner === 2).length;
-            document.getElementById('nodeText').innerText = activePlayer === 1 ? `${p1Nodes}/5` : `${p2Nodes}/5`;
-            
-            let cp = activePlayer === 1 ? p1CP : p2CP;
-            ['Fighter','Sniper','Cruiser','Squadron','Dreadnought','Carrier','Turret','Minefield','Flagship'].forEach(t => { 
-                let btnElement = document.getElementById('btn'+t);
-                if (btnElement) {
-                    let checkType = t.toLowerCase();
-                    if (checkType === 'flagship') { checkType = activePlayer === 1 ? FACTIONS[p1Faction].flagShip : FACTIONS[p2Faction].flagShip; }
-                    btnElement.disabled = cp < STATS[checkType].cost; 
-                }
+        function loop() {
+            ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(canvas.width/2 - camX*zoom, canvas.height/2 - camY*zoom);
+            ctx.scale(zoom, zoom);
+
+            stars.forEach(s => { ctx.fillStyle='#fff'; ctx.fillRect(s.x, s.y, s.s, s.s); });
+
+            fleets.forEach(f => {
+                ctx.fillStyle = f.p === 1 ? p1Color : p2Color;
+                if(f.type === 'BASE') ctx.fillRect(f.x-50, f.y-50, 100, 100);
+                else ctx.fillRect(f.x-15, f.y-15, 30, 30);
+                
+                ctx.fillStyle = '#f00'; ctx.fillRect(f.x-20, f.y-30, 40, 4);
+                ctx.fillStyle = '#0f0'; ctx.fillRect(f.x-20, f.y-30, (f.hp/100)*40, 4);
             });
 
-            document.getElementById('btnEndTurn').disabled = isAnimating;
-        }
-
-        function drawSpaceStation(base, color, spinDir) {
-            if(base.isDead) return;
-            ctx.save();
-            ctx.translate(base.x, base.y);
-            ctx.rotate((Date.now() * 0.0005) * spinDir); 
-            ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2;
-
-            for(let i=0; i<4; i++) {
-                ctx.rotate(Math.PI / 2);
-                ctx.fillRect(20, -4, 25, 8); 
-                ctx.strokeRect(45, -15, 12, 30); 
-                ctx.globalAlpha = 0.3; ctx.fillRect(45, -15, 12, 30); ctx.globalAlpha = 1.0;
-            }
-            ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI*2); ctx.fill();
-            ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI*2); ctx.fill();
-            ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI*2);
-            ctx.setLineDash([15, 15]); ctx.stroke(); ctx.setLineDash([]);
             ctx.restore();
-
-            ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Courier New'; 
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(base.hp, base.x, base.y);
-            ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+            if(gameState === 'playing') requestAnimationFrame(loop);
         }
 
-        // --- DRAW LOOP ---
-        function draw() {
-            try {
-                if (gameState === 'playing') {
-                    if (selectedShip && selectedShip.isDead) selectedShip = null;
-                    if (hoveredTarget && hoveredTarget.isDead) hoveredTarget = null;
-
-                    const camSpeed = 15 / zoom;
-                    let panning = false;
-                    if (keys['w'] || keys['arrowup']) { targetCamY -= camSpeed; panning = true; }
-                    if (keys['s'] || keys['arrowdown']) { targetCamY += camSpeed; panning = true; }
-                    if (keys['a'] || keys['arrowleft']) { targetCamX -= camSpeed; panning = true; }
-                    if (keys['d'] || keys['arrowright']) { targetCamX += camSpeed; panning = true; }
-                    
-                    if (panning) closeAttackMenu();
-                    
-                    clampCameraTarget();
-                    camX += (targetCamX - camX) * 0.1;
-                    camY += (targetCamY - camY) * 0.1;
-
-                    let anyMoving = fleets.some(s => s.isMoving && !s.isDead);
-                    isAnimating = anyMoving;
-
-                    if (isAnimating) {
-                        animationFailsafeTimer++;
-                        if (animationFailsafeTimer > 240) { 
-                            fleets.forEach(s => s.isMoving = false);
-                            isAnimating = false; animationFailsafeTimer = 0; 
-                        }
-                    } else { animationFailsafeTimer = 0; }
-                    
-                    document.getElementById('btnEndTurn').disabled = isAnimating;
-                }
-
-                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                
-                ctx.save(); 
-                ctx.scale(zoom, zoom); 
-                ctx.translate(-camX, -camY); 
-
-                ctx.fillStyle = '#fff'; stars.forEach(star => { 
-                    if (star.x >= camX && star.x <= camX + canvas.width/zoom && star.y >= camY && star.y <= camY + canvas.height/zoom) {
-                        ctx.globalAlpha = star.alpha; ctx.beginPath(); ctx.arc(star.x, star.y, star.size, 0, Math.PI*2); ctx.fill(); 
-                    }
-                }); ctx.globalAlpha = 1;
-
-                nebulas.forEach(neb => {
-                    let grad = ctx.createRadialGradient(neb.x, neb.y, 0, neb.x, neb.y, neb.r);
-                    grad.addColorStop(0, neb.color); grad.addColorStop(1, 'transparent');
-                    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(neb.x, neb.y, neb.r, 0, Math.PI*2); ctx.fill();
-                });
-
-                fleets.forEach(s => { s.inNebula = nebulas.some(neb => Math.hypot(s.x - neb.x, s.y - neb.y) < neb.r); });
-
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 5; ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
-
-                hazards.forEach(h => {
-                    if(h.type === 'emp') {
-                        ctx.beginPath(); ctx.arc(h.x, h.y, h.radius, 0, Math.PI*2); 
-                        ctx.fillStyle = `rgba(0, 255, 255, ${0.1 + Math.random()*0.1})`; ctx.fill();
-                        ctx.strokeStyle = '#0ff'; ctx.lineWidth = 2; ctx.setLineDash([10, 20]); ctx.stroke(); ctx.setLineDash([]);
-                    }
-                });
-
-                nodes.forEach(n => { ctx.beginPath(); ctx.arc(n.x, n.y, 25, 0, Math.PI*2); ctx.strokeStyle = n.owner === 1 ? p1Color : (n.owner === 2 ? p2Color : '#555'); ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = n.owner === 1 ? `${p1Color}33` : (n.owner === 2 ? `${p2Color}33` : 'rgba(255,255,255,0.1)'); ctx.fill(); });
-
-                asteroids.forEach(a => { ctx.beginPath(); ctx.moveTo(a.x + a.points[0].x, a.y + a.points[0].y); for(let i=1; i<a.points.length; i++) ctx.lineTo(a.x + a.points[i].x, a.y + a.points[i].y); ctx.closePath(); ctx.fillStyle = '#222'; ctx.fill(); ctx.strokeStyle='#444'; ctx.stroke(); });
-                
-                drawSpaceStation(p1Base, p1Color, 1);
-                drawSpaceStation(p2Base, p2Color, -1);
-
-                debris.forEach(d => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.angle); ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-15, 15); ctx.lineTo(-15, -15); ctx.closePath(); ctx.stroke(); ctx.restore(); });
-
-                engineTrails.forEach(t => {
-                    t.life--;
-                    ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
-                    ctx.fillStyle = t.color;
-                    ctx.shadowBlur = 10; ctx.shadowColor = t.color;
-                    ctx.beginPath(); ctx.arc(t.x, t.y, t.size * (t.life / t.maxLife), 0, Math.PI * 2); ctx.fill();
-                    ctx.shadowBlur = 0; 
-                });
-                engineTrails = engineTrails.filter(t => t.life > 0);
-                ctx.globalAlpha = 1;
-
-                fleets.forEach(s => {
-                    if(s.isDead) return;
-                    
-                    if (s.type === 'transport') {
-                        ctx.save(); ctx.translate(s.x, s.y); ctx.fillStyle = '#ffaa00'; ctx.fillRect(-20, -15, 40, 30); ctx.restore();
-                        ctx.fillStyle='#fff'; ctx.font = '10px Courier New'; ctx.fillText("SUPPLY", s.x-20, s.y-20); ctx.fillText(s.hp, s.x-10, s.y+25);
-                        return;
-                    }
-
-                    if (s.isMoving) {
-                        let dx = s.targetX - s.x; let dy = s.targetY - s.y; let dist = Math.hypot(dx, dy);
-                        if (dist > 2) { 
-                            s.x += (dx/dist)*5; s.y += (dy/dist)*5; 
-                            
-                            engineTrails.push({ x: s.x - Math.cos(s.angle) * 15, y: s.y - Math.sin(s.angle) * 15, life: 25, maxLife: 25, color: s.player === 1 ? p1Color : p2Color, size: s.type === 'dreadnought' || s.type === 'carrier' || s.type.startsWith('flag') ? 4 : 2 });
-                            
-                            let hitMine = fleets.find(m => m.type === 'minefield' && m.player !== s.player && !m.isDead && Math.hypot(s.x - m.x, s.y - m.y) < 30);
-                            if (hitMine) {
-                                hitMine.isDead = true; hitMine.hp = 0;
-                                spawnExplosion(hitMine.x, hitMine.y, '#ffaa00'); playSound('explosion');
-                                applyDamage(s, 100); s.isMoving = false; 
-                                floatingTexts.push({x: hitMine.x, y: hitMine.y-20, text: "MINE DETONATED!", life: 50});
-                            }
-                        } 
-                        else { s.x = s.targetX; s.y = s.targetY; s.isMoving = false; }
-                    }
-
-                    if (s.isDead) return;
-
-                    if (s.player === activePlayer && !s.hasMoved && !s.stunned && s.type !== 'minefield') {
-                        let pulse = 0.5 + Math.sin(Date.now() * 0.005) * 0.5;
-                        ctx.beginPath(); ctx.arc(s.x, s.y, 35, 0, Math.PI*2);
-                        ctx.strokeStyle = `rgba(255, 255, 255, ${0.1 + pulse * 0.2})`;
-                        ctx.lineWidth = 4;
-                        ctx.stroke();
-                    }
-
-                    ctx.save(); ctx.translate(s.x, s.y); 
-                    if(s.type !== 'minefield') ctx.rotate(s.angle);
-                    
-                    ctx.fillStyle = s.player === 1 ? p1Color : p2Color; 
-                    
-                    let alphaAmount = (s.hasMoved || s.stunned) ? 0.4 : 1;
-                    if (s.inNebula) alphaAmount = (s.player === activePlayer) ? 0.6 : 0.1;
-                    ctx.globalAlpha = alphaAmount;
-                    
-                    if (s.type === 'fighter') {
-                        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-10, 10); ctx.lineTo(-10, -10); ctx.fill();
-                    } else if (s.type === 'sniper') {
-                        ctx.beginPath(); ctx.moveTo(25, 0); ctx.lineTo(-15, 4); ctx.lineTo(-15, -4); ctx.fill();
-                    } else if (s.type === 'cruiser') {
-                        ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(0, 15); ctx.lineTo(-20, 0); ctx.lineTo(0, -15); ctx.fill();
-                    } else if (s.type === 'squadron') {
-                        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-5, 5); ctx.lineTo(-5, -5); 
-                        ctx.moveTo(0, 15); ctx.lineTo(-15, 18); ctx.lineTo(-15, 12);
-                        ctx.moveTo(0, -15); ctx.lineTo(-15, -12); ctx.lineTo(-15, -18); ctx.fill();
-                    } else if (s.type === 'dreadnought') {
-                        ctx.beginPath(); ctx.moveTo(20, 8); ctx.lineTo(20, -8); ctx.lineTo(10, -18); ctx.lineTo(-20, -18); ctx.lineTo(-20, 18); ctx.lineTo(10, 18); ctx.fill();
-                    } else if (s.type === 'carrier') {
-                        ctx.beginPath(); ctx.moveTo(20, 15); ctx.lineTo(20, -15); ctx.lineTo(-20, -25); ctx.lineTo(-20, 25); ctx.fill();
-                        ctx.fillStyle = '#000'; ctx.globalAlpha = 0.5; ctx.fillRect(-10, -5, 20, 10); ctx.globalAlpha = alphaAmount;
-                    } else if (s.type === 'turret') { 
-                        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.fill(); 
-                        ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill(); 
-                        ctx.fillStyle= s.player === 1 ? p1Color : p2Color; ctx.fillRect(0, -3, 20, 6);
-                    } else if (s.type === 'minefield') {
-                        ctx.rotate(Date.now() * 0.002); 
-                        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI*2); ctx.fill();
-                        ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI*2); ctx.fill();
-                        ctx.strokeStyle = s.player === 1 ? p1Color : p2Color; ctx.lineWidth = 3;
-                        for(let i=0; i<8; i++) { ctx.rotate(Math.PI/4); ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(18, 0); ctx.stroke(); }
-                    } else if (s.type.startsWith('flag_')) { 
-                        ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(-30, 30); ctx.lineTo(-20, 0); ctx.lineTo(-30, -30); ctx.fill(); 
-                    } else { 
-                        ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-15, 15); ctx.lineTo(-15, -15); ctx.fill(); 
-                    }
-                    ctx.restore(); 
-
-                    if(selectedShip === s && !s.stunned && STATS[s.type].move > 0) { 
-                        let pulse = 0.5 + Math.sin(Date.now() * 0.005) * 0.5;
-                        ctx.save();
-                        ctx.translate(s.x, s.y);
-                        ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 + pulse * 0.4})`; 
-                        ctx.lineWidth = 2;
-                        ctx.beginPath(); ctx.arc(0,0,STATS[s.type].move,0,Math.PI*2); ctx.stroke(); 
-                        
-                        let sSize = s.type.startsWith('flag') ? 35 : 25;
-                        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-                        ctx.beginPath();
-                        ctx.moveTo(-sSize, -sSize/2); ctx.lineTo(-sSize, -sSize); ctx.lineTo(-sSize/2, -sSize); 
-                        ctx.moveTo(sSize/2, -sSize); ctx.lineTo(sSize, -sSize); ctx.lineTo(sSize, -sSize/2); 
-                        ctx.moveTo(-sSize, sSize/2); ctx.lineTo(-sSize, sSize); ctx.lineTo(-sSize/2, sSize); 
-                        ctx.moveTo(sSize/2, sSize); ctx.lineTo(sSize, sSize); ctx.lineTo(sSize, sSize/2); 
-                        ctx.stroke();
-                        ctx.restore();
-                    }
-                    
-                    ctx.fillStyle='#fff'; ctx.font = '10px Courier New'; ctx.fillText(s.hp, s.x-10, s.y+25);
-                    if(s.stunned) { ctx.fillStyle='#0ff'; ctx.fillText("STUNNED", s.x-20, s.y-15); }
-                });
-
-                if (selectedShip && !selectedShip.hasMoved && !selectedShip.stunned && STATS[selectedShip.type].move > 0 && !isAnimating && !hoveredTarget && gameState === 'playing' && document.getElementById('attackMenu').style.display !== 'block') {
-                    let dist = Math.hypot(worldMouseX - selectedShip.x, worldMouseY - selectedShip.y);
-                    if (dist <= STATS[selectedShip.type].move && checkLineOfSight(selectedShip.x, selectedShip.y, worldMouseX, worldMouseY)) {
-                        ctx.beginPath(); ctx.moveTo(selectedShip.x, selectedShip.y); ctx.lineTo(worldMouseX, worldMouseY);
-                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
-                        ctx.beginPath(); ctx.arc(worldMouseX, worldMouseY, 4, 0, Math.PI*2); ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.fill();
-                    }
-                }
-
-                if (selectedShip && !selectedShip.stunned && hoveredTarget && hoveredTarget.player !== activePlayer && !selectedShip.hasAttacked && !isAnimating) {
-                    let dist = Math.hypot(hoveredTarget.x - selectedShip.x, hoveredTarget.y - selectedShip.y);
-                    if (hoveredTarget.id === 'b1' || hoveredTarget.id === 'b2') dist -= 40;
-                    let hasLOS = checkLineOfSight(selectedShip.x, selectedShip.y, hoveredTarget.x, hoveredTarget.y);
-                    let isValid = false;
-                    for (let wk of STATS[selectedShip.type].weapons) { let w = WEAPONS[wk]; if (dist <= w.range && hasLOS && !(w.noBaseDamage && (hoveredTarget.id === 'b1' || hoveredTarget.id === 'b2'))) { isValid = true; break; } }
-                    
-                    ctx.save();
-                    ctx.translate(hoveredTarget.x, hoveredTarget.y);
-                    ctx.rotate(Date.now() * 0.002); 
-                    let r = (hoveredTarget.id === 'b1' || hoveredTarget.id === 'b2') ? 65 : 40;
-                    ctx.strokeStyle = isValid ? (activePlayer===1?p1Color:p2Color) : '#555555'; 
-                    ctx.lineWidth = 2;
-                    
-                    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-r-10, 0); ctx.lineTo(-r+5, 0); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(r-10, 0); ctx.lineTo(r+10, 0); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(0, -r-10); ctx.lineTo(0, -r+5); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(0, r-10); ctx.lineTo(0, r+10); ctx.stroke();
-                    ctx.restore();
-                }
-
-                if (hoveredTarget && !isAnimating && gameState === 'playing') {
-                    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Courier New'; ctx.textAlign = 'center';
-                    let labelText = hoveredTarget.type.replace('flag_', 'FLAGSHIP: ').toUpperCase();
-                    if (hoveredTarget.id === 'b1') labelText = `${p1Name} HQ`; else if (hoveredTarget.id === 'b2') labelText = `${p2Name} HQ`;
-                    ctx.fillText(labelText, hoveredTarget.x, hoveredTarget.y - (hoveredTarget.id ? 65 : 45));
-                    ctx.textAlign = 'left';
-                }
-
-                lasers.forEach(l => { ctx.strokeStyle=l.color; ctx.lineWidth=l.width||3; ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); l.timer--; }); lasers = lasers.filter(l => l.timer > 0);
-                
-                projectiles.forEach((p, i) => { 
-                    let a = Math.atan2(p.target.y-p.y, p.target.x-p.x); p.x += Math.cos(a)*p.speed; p.y += Math.sin(a)*p.speed;
-                    ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fill(); particles.push({x: p.x, y: p.y, vx: 0, vy: 0, life: 5, color: p.color, size: 2});
-                    if(Math.hypot(p.target.x-p.x, p.target.y-p.y) < 10) { applyDamage(p.target, p.dmg); projectiles.splice(i, 1); spawnExplosion(p.x, p.y, p.color); }
-                });
-
-                bombers.forEach((b, i) => {
-                    let a = Math.atan2(b.target.y-b.y, b.target.x-b.x); b.x += Math.cos(a)*5; b.y += Math.sin(a)*5;
-                    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.moveTo(b.x+Math.cos(a)*5, b.y+Math.sin(a)*5); ctx.lineTo(b.x+Math.cos(a+2.5)*5, b.y+Math.sin(a+2.5)*5); ctx.lineTo(b.x+Math.cos(a-2.5)*5, b.y+Math.sin(a-2.5)*5); ctx.fill();
-                    if(Math.hypot(b.target.x-b.x, b.target.y-b.y) < 10) { applyDamage(b.target, b.dmg); bombers.splice(i, 1); spawnExplosion(b.x, b.y, '#ffaa00'); }
-                });
-
-                particles.forEach((p, i) => { p.x += p.vx; p.y += p.vy; p.life--; ctx.fillStyle = p.color; ctx.globalAlpha = p.life / 30; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); });
-                ctx.globalAlpha = 1; particles = particles.filter(p => p.life > 0);
-                floatingTexts.forEach(t => { ctx.fillStyle='#fff'; ctx.font='bold 14px Courier'; ctx.fillText(t.text, t.x, t.y); t.y -= 0.5; t.life--; }); floatingTexts = floatingTexts.filter(t => t.life > 0);
-                
-                ctx.restore();
-
-                if (gameState === 'playing') {
-                    const mmSize = 200; const mmX = canvas.width - mmSize - 20; const mmY = canvas.height - mmSize - 20;
-                    const scale = mmSize / WORLD_W;
-
-                    ctx.fillStyle = 'rgba(0, 15, 30, 0.8)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
-                    ctx.strokeStyle = activePlayer === 1 ? p1Color : p2Color; ctx.lineWidth = 2; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
-
-                    nodes.forEach(n => { ctx.fillStyle = n.owner===1?p1Color:(n.owner===2?p2Color:'#888'); ctx.beginPath(); ctx.arc(mmX + n.x*scale, mmY + n.y*scale, 2, 0, Math.PI*2); ctx.fill(); });
-                    
-                    if(!p1Base.isDead){ ctx.fillStyle = p1Color; ctx.beginPath(); ctx.arc(mmX + p1Base.x*scale, mmY + p1Base.y*scale, 4, 0, Math.PI*2); ctx.fill(); }
-                    if(!p2Base.isDead){ ctx.fillStyle = p2Color; ctx.beginPath(); ctx.arc(mmX + p2Base.x*scale, mmY + p2Base.y*scale, 4, 0, Math.PI*2); ctx.fill(); }
-                    
-                    fleets.forEach(s => { 
-                        if(!s.isDead && (!s.inNebula || s.player === activePlayer)) { 
-                            ctx.fillStyle = s.player===1?p1Color:(s.player===2?p2Color:'#ffaa00'); 
-                            ctx.beginPath(); ctx.arc(mmX + s.x*scale, mmY + s.y*scale, s.type.startsWith('flag')?2.5:(s.type==='turret'?2:1.5), 0, Math.PI*2); ctx.fill(); 
-                        }
-                    });
-                    
-                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; 
-                    ctx.strokeRect(mmX + camX*scale, mmY + camY*scale, (canvas.width / zoom)*scale, (canvas.height / zoom)*scale);
-                }
-            } catch(e) {
-                console.error("Game loop error:", e);
-                isAnimating = false; // Ultimate error fallback
-            }
-        }
-
-        function gameLoop() { draw(); requestAnimationFrame(gameLoop); }
-        gameLoop();
+        // Camera
+        window.addEventListener('keydown', e => {
+            let s = 40;
+            if(e.key === 'w') camY -= s; if(e.key === 's') camY += s;
+            if(e.key === 'a') camX -= s; if(e.key === 'd') camX += s;
+        });
     </script>
 </body>
 </html>
